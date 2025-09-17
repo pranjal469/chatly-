@@ -1,0 +1,55 @@
+import {generateToken} from "../lib/utils.js"
+import User from "../models/user.js";
+import bcrypt from "bcryptjs";
+// import generateToken from "../utils/generateToken.js"; // enable if JWT setup
+
+export const signup = async (req, res) => {
+  const { fullName, email, password } = req.body;
+
+  try {
+    // 1. Check if all fields are provided
+    if (!fullName || !email || !password) {
+      return res.status(400).json({ message: "All fields are required" });
+    }
+
+    // 2. Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({ message: "Invalid email format" });
+    }
+
+    // 3. Check if user already exists
+    const user = await User.findOne({ email });
+    if (user) {
+      return res.status(400).json({ message: "Email already exists" });
+    }
+
+    // 4. Hash password
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    // 5. Create new user
+    const newUser = new User({
+      fullName,
+      email,
+      password: hashedPassword,
+    });
+    if(newUser){
+        generateToken(newUser._id,res)
+        await newUser.save()
+        
+        res.status(201).json({
+            _id: newUser._id,
+            fullName: newUser.fullName,
+            email:newUser.email,
+            profilePic: newUser.profilePic,
+        });
+    }else{
+        res.status(400).json({message: "Inavlid user data"})
+    }
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
