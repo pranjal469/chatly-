@@ -1,6 +1,9 @@
-import {generateToken} from "../lib/utils.js"
+import { sendWelcomeEmail } from "../emails/emailHandler.js";
+import { generateToken } from "../lib/utils.js";
 import User from "../models/user.js";
 import bcrypt from "bcryptjs";
+import "dotenv/config";
+import {ENV} from "../lib/env.js";
 // import generateToken from "../utils/generateToken.js"; // enable if JWT setup
 
 export const signup = async (req, res) => {
@@ -35,8 +38,8 @@ export const signup = async (req, res) => {
       password: hashedPassword,
     });
     if(newUser){
-        generateToken(newUser._id,res)
-        await newUser.save()
+      const savedUser =  await newUser.save();
+      generateToken(savedUser._id,res);
         
         res.status(201).json({
             _id: newUser._id,
@@ -44,6 +47,12 @@ export const signup = async (req, res) => {
             email:newUser.email,
             profilePic: newUser.profilePic,
         });
+        try {
+        await sendWelcomeEmail(newUser.email, newUser.fullName, ENV.CLIENT_URL);
+      } catch (err) {
+        console.error("❌ Failed to send welcome email:", err);
+      }
+        
     }else{
         res.status(400).json({message: "Inavlid user data"})
     }
