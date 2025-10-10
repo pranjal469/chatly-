@@ -4,6 +4,8 @@ import User from "../models/user.js";
 import bcrypt from "bcryptjs";
 import "dotenv/config";
 import {ENV} from "../lib/env.js";
+import cloudinary from "../lib/cloudinary.js";
+
 // import generateToken from "../utils/generateToken.js"; // enable if JWT setup
 
 export const signup = async (req, res) => {
@@ -83,7 +85,7 @@ export const login = async (req, res) => {
     res.status(200).json({
       _id: user._id,
       fullName:user.fullName,
-      profilepic: user.profilePic,
+      profilePic: user.profilePic,
     });
 
   } catch (error) {
@@ -99,6 +101,23 @@ export const logout = async (_, res) =>{
   res.status(200).json({message:"logged out successfully"})
 
   
+};
+
+export const updateprofile = async(req,res)=>{
+  try{
+   const {profilePic} = req.body;
+   if (!profilePic) {
+      return res.status(400).json({ message: "No profile picture provided" });
+    }
+   const userId = req.user._id;
+   const uploadResponse = await cloudinary.uploader.upload(profilePic);
+   const updatedUser = await User.findByIdAndUpdate(userId,
+     {profilePic: uploadResponse.secure_url}, 
+    {new: true});
+  }catch(error){
+    console.log("error in update profile",error);
+    res.status(500).json({message:"internal server error"});
+  }
 }
 
 
